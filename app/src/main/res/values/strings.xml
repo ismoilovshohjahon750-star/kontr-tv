@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Dust Duel</string>
+    <string name="lan_pill_label">LAN %1$s</string>
+    <string name="lan_pill_cd">Open LAN controller pairing details</string>
+    <string name="lan_sheet_title">WIRELESS CONTROLLER PAIRING</string>
+    <string name="lan_sheet_subtitle">Connect two phones on the same Wi-Fi network to control Player 1 and Player 2.</string>
+    <string name="room_code_label">ROOM CODE</string>
+    <string name="controller_url_label">CONTROLLER URL</string>
+    <string name="copy_url_action">Copy URL</string>
+    <string name="url_copied_toast">Controller URL copied</string>
+    <string name="share_standalone_action">Share Setup Info</string>
+    <string name="close_action">Close</string>
+    <string name="p1_slot_label">P1 · CT Blue</string>
+    <string name="p2_slot_label">P2 · T Orange</string>
+    <string name="slot_paired">Paired</string>
+    <string name="slot_waiting">Waiting</string>
+    <string name="starting_server_msg">Starting local 3D server…</string>
+    <string name="share_setup_subject">Dust Duel 3D Controller Pairing</string>
+</resources>

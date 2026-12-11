@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dust Duel 3D — 2-Player Tactical Split-Screen</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="three.min.js"></script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div class="split-divider" aria-hidden="true"></div>
+
+  <!-- Compact Utility Controls (Bottom-Right, Unobstructed Corners) -->
+  <div class="utility-bar">
+    <button id="btn-touch-toggle" class="icon-pill" type="button" title="Toggle On-Screen Touch Pads" aria-label="Toggle On-Screen Touch Controls">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="6" width="20" height="12" rx="4" />
+        <path d="M6 12h4M8 10v4M15 11h.01M18 13h.01" stroke-linecap="round" />
+      </svg>
+      <span>TOUCH</span>
+    </button>
+    <button id="btn-mute" class="icon-pill" type="button" title="Mute / Unmute Audio" aria-label="Mute Audio">
+      <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M11 5L6 9H2v6h4l5 4V5z" />
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" stroke-linecap="round" />
+      </svg>
+      <svg class="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M11 5L6 9H2v6h4l5 4V5z" />
+        <line x1="23" y1="9" x2="17" y2="15" stroke-linecap="round" />
+        <line x1="17" y1="9" x2="23" y2="15" stroke-linecap="round" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Broadcast-Style Combat HUD -->
+  <div id="hud-root" class="hud-root hidden">
+    <!-- Top-Center Scoreboard with Round Pips -->
+    <div class="scoreboard glass-panel">
+      <div class="sb-meta">
+        <span id="round-label" class="round-text">ROUND 1 · BEST OF 5</span>
+      </div>
+      <div class="sb-score-row">
+        <div id="p1-pips" class="pip-group pip-ct">
+          <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+        </div>
+        <div class="score-readout">
+          <span id="score-p1" class="score-num">0</span>
+          <span class="score-dash">-</span>
+          <span id="score-p2" class="score-num">0</span>
+        </div>
+        <div id="p2-pips" class="pip-group pip-t">
+          <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+        </div>
+        <button id="btn-pause" class="pause-btn" type="button" aria-label="Pause Match">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Player 1 Viewport HUD (Left Half) -->
+    <section class="player-hud player-hud-left" aria-label="Player 1 HUD">
+      <div id="p1-damage-flash" class="damage-flash"></div>
+      <div class="corner-badge badge-ct">
+        <span>P1</span>
+        <span id="p1-phone-tag" class="phone-dot hidden" title="Phone Controller Connected"></span>
+      </div>
+      <div id="p1-mouse-hint" class="mouse-hint hidden">CLICK ARENA FOR MOUSE AIM · ESC TO UNLOCK</div>
+
+      <div id="p1-crosshair" class="crosshair">
+        <svg viewBox="0 0 36 36" fill="none">
+          <line x1="18" y1="6" x2="18" y2="13.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <line x1="18" y1="22.5" x2="18" y2="30" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <line x1="6" y1="18" x2="13.5" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <line x1="22.5" y1="18" x2="30" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div id="p1-hitmarker" class="hitmarker hidden">
+        <svg viewBox="0 0 36 36" fill="none">
+          <line x1="8" y1="8" x2="14" y2="14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          <line x1="28" y1="8" x2="22" y2="14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          <line x1="8" y1="28" x2="14" y2="22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          <line x1="28" y1="28" x2="22" y2="22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div id="p1-damage-feed" class="damage-feed"></div>
+
+      <!-- Clean Minimal Bottom-Left Cluster (Matches Reference) -->
+      <div class="hud-corner-stats">
+        <div class="ammo-line">
+          <span id="p1-ammo-mag" class="ammo-mag">30</span><span class="ammo-slash">/</span><span id="p1-ammo-res" class="ammo-res">90</span>
+          <svg class="rifle-silhouette" viewBox="0 0 64 20" fill="currentColor">
+            <path d="M2 10.5l12-2.5h15l2-1.8h12.5l2.5 1.8h14v1.8H44l-2 1.2h-4.5c1.2 2.4 2.4 4.8 4.2 6.5l-3.2 1.2c-1.8-2-3.2-4.6-4.2-7.5h-4.5l-1.5 5.6h-3.6l1.3-5.6h-7.5L4 15.5 2 10.5z" />
+          </svg>
+        </div>
+        <div id="p1-reload-wrap" class="reload-track hidden">
+          <div id="p1-reload-bar" class="reload-fill"></div>
+        </div>
+        <div class="hp-line">
+          <svg class="stat-icon hp-icon" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+          </svg>
+          <span id="p1-hp-text" class="hp-num">100</span>
+          <div class="hp-bar-track">
+            <div id="p1-hp-trail" class="hp-bar-trail" style="width:100%"></div>
+            <div id="p1-hp-bar" class="hp-bar-fill" style="width:100%"></div>
+          </div>
+        </div>
+        <div class="armor-line">
+          <svg class="stat-icon armor-icon" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z" />
+          </svg>
+          <span id="p1-armor-text" class="armor-num">100</span>
+          <div class="armor-bar-track">
+            <div id="p1-armor-bar" class="armor-bar-fill" style="width:100%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Player 2 Viewport HUD (Right Half) -->
+    <section class="player-hud player-hud-right" aria-label="Player 2 HUD">
+      <div id="p2-damage-flash" class="damage-flash"></div>
+      <div class="corner-badge badge-t badge-right">
+        <span>P2</span>
+        <span id="p2-phone-tag" class="phone-dot hidden" title="Phone Controller Connected"></span>
+      </div>
+
+      <div id="p2-crosshair" class="crosshair">
+        <svg viewBox="0 0 36 36" fill="none">
+          <line x1="18" y1="6" x2="18" y2="13.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <line x1="18" y1="22.5" x2="18" y2="30" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <line x1="6" y1="18" x2="13.5" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          <line x1="22.5" y1="18" x2="30" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div id="p2-hitmarker" class="hitmarker hidden">
+        <svg viewBox="0 0 36 36" fill="none">
+          <line x1="8" y1="8" x2="14" y2="14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          <line x1="28" y1="8" x2="22" y2="14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          <line x1="8" y1="28" x2="14" y2="22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+          <line x1="28" y1="28" x2="22" y2="22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+        </svg>
+      </div>
+      <div id="p2-damage-feed" class="damage-feed"></div>
+
+      <div class="hud-corner-stats">
+        <div class="ammo-line">
+          <span id="p2-ammo-mag" class="ammo-mag">30</span><span class="ammo-slash">/</span><span id="p2-ammo-res" class="ammo-res">90</span>
+          <svg class="rifle-silhouette" viewBox="0 0 64 20" fill="currentColor">
+            <path d="M2 10.5l12-2.5h15l2-1.8h12.5l2.5 1.8h14v1.8H44l-2 1.2h-4.5c1.2 2.4 2.4 4.8 4.2 6.5l-3.2 1.2c-1.8-2-3.2-4.6-4.2-7.5h-4.5l-1.5 5.6h-3.6l1.3-5.6h-7.5L4 15.5 2 10.5z" />
+          </svg>
+        </div>
+        <div id="p2-reload-wrap" class="reload-track hidden">
+          <div id="p2-reload-bar" class="reload-fill"></div>
+        </div>
+        <div class="hp-line">
+          <svg class="stat-icon hp-icon" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+          </svg>
+          <span id="p2-hp-text" class="hp-num">100</span>
+          <div class="hp-bar-track">
+            <div id="p2-hp-trail" class="hp-bar-trail" style="width:100%"></div>
+            <div id="p2-hp-bar" class="hp-bar-fill" style="width:100%"></div>
+          </div>
+        </div>
+        <div class="armor-line">
+          <svg class="stat-icon armor-icon" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z" />
+          </svg>
+          <span id="p2-armor-text" class="armor-num">100</span>
+          <div class="armor-bar-track">
+            <div id="p2-armor-bar" class="armor-bar-fill" style="width:100%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Optional On-Screen Touch Controls -->
+  <div id="touch-controls-overlay" class="touch-overlay hidden">
+    <div class="touch-half touch-half-left">
+      <div id="touch-aim-p1" class="touch-aim-zone"></div>
+      <div id="touch-stick-p1" class="touch-stick"><div id="touch-knob-p1" class="touch-knob"></div></div>
+      <div class="touch-btns">
+        <button id="touch-jump-p1" class="touch-btn" type="button">JMP</button>
+        <button id="touch-reload-p1" class="touch-btn" type="button">RLD</button>
+        <button id="touch-fire-p1" class="touch-btn touch-fire" type="button">FIRE</button>
+      </div>
+    </div>
+    <div class="touch-half touch-half-right">
+      <div id="touch-aim-p2" class="touch-aim-zone"></div>
+      <div id="touch-stick-p2" class="touch-stick"><div id="touch-knob-p2" class="touch-knob"></div></div>
+      <div class="touch-btns">
+        <button id="touch-jump-p2" class="touch-btn" type="button">JMP</button>
+        <button id="touch-reload-p2" class="touch-btn" type="button">RLD</button>
+        <button id="touch-fire-p2" class="touch-btn touch-fire" type="button">FIRE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lobby Start Screen -->
+  <div id="lobby-overlay" class="modal-backdrop">
+    <div class="lobby-card glass-panel">
+      <div class="lobby-eyebrow">CLOUD &amp; LAN · 2-PLAYER SPLIT-SCREEN ARENA</div>
+      <h1 class="lobby-title">DUST DUEL <span class="accent-3d">3D</span></h1>
+      <p class="lobby-sub">
+        Play on PC with <strong>WASD + Mouse Aim</strong> or pair phones across any Wi-Fi / internet network using the QR code &amp; Room Code below.
+      </p>
+
+      <div class="room-banner glass-subcard">
+        <div id="qr-box" class="qr-box" aria-label="QR Code for Phone Controller">
+          <span class="qr-wait">QR</span>
+        </div>
+        <div class="room-code-block">
+          <span class="room-label">ROOM CODE</span>
+          <span id="room-code-display" class="room-code">----</span>
+        </div>
+        <div class="room-meta">
+          <div id="lan-url-display" class="lan-url">Connecting to local server...</div>
+          <div class="slot-pills">
+            <span class="slot-pill slot-ct">P1: <strong id="lobby-p1-status">WAITING FOR PHONE</strong></span>
+            <span class="slot-pill slot-t">P2: <strong id="lobby-p2-status">WAITING FOR PHONE</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="lobby-actions">
+        <button id="btn-start-match" class="btn-primary" type="button">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+          <span>Start 2-Player Match</span>
+        </button>
+        <button id="btn-open-controls" class="btn-secondary" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01" stroke-linecap="round" />
+          </svg>
+          <span>Controls Guide</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls Guide Modal -->
+  <div id="controls-modal" class="modal-backdrop hidden">
+    <div class="controls-card glass-panel">
+      <div class="modal-header">
+        <h2>TACTICAL CONTROLS GUIDE</h2>
+        <button id="btn-close-controls" class="close-btn" type="button" aria-label="Close Controls Guide">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <line x1="18" y1="6" x2="6" y2="18" stroke-linecap="round" />
+            <line x1="6" y1="6" x2="18" y2="18" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="controls-grid">
+        <div class="ctrl-col glass-subcard ctrl-ct">
+          <h3>PLAYER 1 · CT BLUE (PC / PHONE)</h3>
+          <ul>
+            <li><span>Move</span><kbd>W A S D</kbd></li>
+            <li><span>Mouse Aim / Keys</span><kbd>Mouse</kbd> / <kbd>Q E</kbd></li>
+            <li><span>Jump</span><kbd>Space</kbd></li>
+            <li><span>Shoot / ADS Aim</span><kbd>L-Click / Shift</kbd> · <kbd>R-Click / V</kbd></li>
+            <li><span>Reload</span><kbd>R</kbd></li>
+          </ul>
+        </div>
+        <div class="ctrl-col glass-subcard ctrl-t">
+          <h3>PLAYER 2 · T ORANGE (RIGHT)</h3>
+          <ul>
+            <li><span>Move</span><kbd>Arrow Keys</kbd></li>
+            <li><span>Turn Left / Right</span><kbd>N / M</kbd></li>
+            <li><span>Jump</span><kbd>/ or R-Ctrl</kbd></li>
+            <li><span>Shoot / ADS Aim</span><kbd>R-Shift / Enter</kbd> / <kbd>.</kbd></li>
+            <li><span>Reload</span><kbd>Backspace</kbd></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ctrl-mobile-note glass-subcard">
+        <strong>Cross-Network Phone Joysticks:</strong> Scan the QR code or open the controller URL on any phone browser (Wi-Fi or mobile data), enter the 4-digit Room Code, and claim Player 1 or Player 2 to play seamlessly alongside PC keyboard &amp; mouse.
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pause-overlay" class="modal-backdrop hidden">
+    <div class="pause-card glass-panel">
+      <h2>MATCH PAUSED</h2>
+      <div class="pause-actions">
+        <button id="btn-resume" class="btn-primary" type="button">Resume Match</button>
+        <button id="btn-restart-match" class="btn-secondary" type="button">Restart Match</button>
+        <button id="btn-pause-controls" class="btn-secondary" type="button">Controls Guide</button>
+        <button id="btn-pause-lobby" class="btn-ghost" type="button">Return to Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Round Over Banner -->
+  <div id="round-banner" class="round-banner glass-panel hidden">
+    <div id="round-banner-title" class="round-banner-title">CT BLUE WINS ROUND 1</div>
+    <div id="round-banner-sub" class="round-banner-sub">NEXT ROUND IN 3s...</div>
+  </div>
+
+  <!-- Match Over Victory Overlay -->
+  <div id="match-overlay" class="modal-backdrop hidden">
+    <div class="pause-card glass-panel">
+      <div class="lobby-eyebrow">MATCH COMPLETE</div>
+      <h2 id="match-winner-title">CT BLUE WINS THE MATCH</h2>
+      <p id="match-final-score" class="match-score-line">FINAL SCORE 3 — 1</p>
+      <div class="pause-actions">
+        <button id="btn-play-again" class="btn-primary" type="button">Play Again</button>
+        <button id="btn-back-lobby" class="btn-secondary" type="button">Return to Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="engine-error" class="modal-backdrop hidden">
+    <div class="pause-card glass-panel">
+      <h2>3D ENGINE UNAVAILABLE</h2>
+      <p class="lobby-sub">WebGL or local 3D engine assets could not be initialized. Please reload the page.</p>
+    </div>
+  </div>
+
+  <script src="qrcode.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

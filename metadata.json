@@ -1,0 +1,6 @@
+{
+  "name": "Dust Duel",
+  "description": "Two-player split-screen 3D tactical shooter with Dust desert compound arena and wireless mobile controllers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

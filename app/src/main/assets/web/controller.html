@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dust Duel — Neon Tactical Controller</title>
+  <style>
+    :root {
+      --bg: #05080f;
+      --card: rgba(12, 18, 30, 0.88);
+      --border: rgba(148, 163, 184, 0.24);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.42);
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --danger: #ef4444;
+    }
+
+    body.theme-p1 {
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.48);
+      --accent-soft: rgba(56, 189, 248, 0.15);
+    }
+
+    body.theme-p2 {
+      --accent: #fb923c;
+      --accent-glow: rgba(251, 146, 60, 0.48);
+      --accent-soft: rgba(251, 146, 60, 0.15);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(ellipse at center, #0e1626 0%, #05070c 100%);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+    .hidden { display: none !important; }
+
+    /* Pairing View */
+    .pair-screen {
+      width: 100%; height: 100%;
+      display: grid; place-items: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    .pair-card {
+      width: min(420px, 96vw);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px;
+      display: flex; flex-direction: column; gap: 16px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+    }
+    .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; color: var(--accent); }
+    h1 { font-size: 24px; font-weight: 900; letter-spacing: 0.04em; }
+    .sub { font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+    .code-input {
+      width: 100%; height: 58px; border-radius: 14px;
+      border: 1px solid var(--border); background: rgba(5, 8, 15, 0.85);
+      color: #fbbf24; font-size: 30px; font-weight: 900; letter-spacing: 0.36em;
+      text-align: center; text-transform: uppercase; outline: none;
+    }
+    .code-input:focus { border-color: var(--accent); box-shadow: 0 0 16px var(--accent-soft); }
+
+    .team-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .team-btn {
+      min-height: 80px; border-radius: 14px;
+      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04);
+      color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      cursor: pointer; transition: transform 0.1s ease;
+    }
+    .team-btn:active { transform: scale(0.96); }
+    .team-btn strong { font-size: 15px; font-weight: 900; }
+    .team-btn span { font-size: 11px; color: var(--muted); }
+    .team-btn.ct { border-color: rgba(56, 189, 248, 0.5); box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.12); }
+    .team-btn.ct strong { color: #38bdf8; }
+    .team-btn.t { border-color: rgba(251, 146, 60, 0.5); box-shadow: inset 0 0 18px rgba(251, 146, 60, 0.12); }
+    .team-btn.t strong { color: #fb923c; }
+    .team-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .status-msg { font-size: 12px; font-weight: 700; text-align: center; min-height: 18px; color: var(--muted); }
+    .status-msg.err { color: var(--danger); }
+
+    /* Neon Hardware-Style Gamepad Screen */
+    .pad-screen {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      background:
+        radial-gradient(circle at 22% 55%, var(--accent-soft), transparent 46%),
+        radial-gradient(circle at 80% 55%, var(--accent-soft), transparent 46%),
+        #05080f;
+    }
+
+    .pad-topbar {
+      height: 46px;
+      padding: 0 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .wifi-badge {
+      display: flex; align-items: center; gap: 6px;
+      color: var(--accent);
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+    }
+    .wifi-badge svg { width: 18px; height: 18px; filter: drop-shadow(0 0 6px var(--accent-glow)); }
+
+    .player-pill {
+      padding: 4px 18px;
+      border-radius: 8px;
+      border: 1.5px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+
+    .pad-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pad-tv-btn {
+      height: 30px; padding: 0 12px; border-radius: 8px;
+      border: 1.5px solid var(--accent); background: var(--accent);
+      color: #05080f; font-size: 10px; font-weight: 900; letter-spacing: 0.08em;
+      box-shadow: 0 0 14px var(--accent-glow);
+      cursor: pointer;
+    }
+
+    .pad-tv-btn.is-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--border);
+      color: var(--text);
+      box-shadow: none;
+    }
+
+    .pad-leave {
+      height: 30px; padding: 0 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05);
+      color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
+    }
+
+    .pad-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      align-items: center;
+      padding: 4px 16px 12px;
+      position: relative;
+    }
+
+    /* Left Dual-Stick Zone */
+    .sticks-cluster {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      gap: 12px;
+      position: relative;
+    }
+
+    .neon-stick {
+      position: relative;
+      width: 126px; height: 126px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      background: radial-gradient(circle, var(--accent-soft) 0%, rgba(5, 8, 15, 0.85) 75%);
+      box-shadow: 0 0 22px var(--accent-glow), inset 0 0 18px var(--accent-soft);
+      display: grid; place-items: center;
+      touch-action: none;
+    }
+
+    .neon-stick::before {
+      content: '';
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+    }
+
+    .stick-arrow {
+      position: absolute;
+      font-size: 9px;
+      color: var(--accent);
+      opacity: 0.7;
+      pointer-events: none;
+      font-weight: 900;
+    }
+    .arr-n { top: 6px; left: 50%; transform: translateX(-50%); }
+    .arr-s { bottom: 6px; left: 50%; transform: translateX(-50%); }
+    .arr-w { left: 7px; top: 50%; transform: translateY(-50%); }
+    .arr-e { right: 7px; top: 50%; transform: translateY(-50%); }
+
+    .stick-knob {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.9), var(--accent));
+      box-shadow: 0 0 18px var(--accent-glow);
+      pointer-events: none;
+    }
+
+    .stick-tag {
+      position: absolute;
+      bottom: -20px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    /* Right Aim Pad + 4-Button Cluster */
+    .right-zone {
+      position: relative;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 8px;
+    }
+
+    .aim-swipe-bg {
+      position: absolute;
+      inset: 0;
+      touch-action: none;
+    }
+
+    .buttons-diamond {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 76px 86px 76px;
+      grid-template-rows: 76px 76px;
+      gap: 10px;
+      align-items: center;
+      justify-items: center;
+      pointer-events: none;
+    }
+
+    .neon-btn {
+      pointer-events: auto;
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      background: radial-gradient(circle, var(--accent-soft) 0%, rgba(7, 11, 20, 0.9) 85%);
+      box-shadow: 0 0 18px var(--accent-glow), inset 0 0 12px var(--accent-soft);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      display: grid; place-items: center;
+      touch-action: none;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .neon-btn.pressed, .neon-btn.is-toggled {
+      transform: scale(0.92);
+      background: var(--accent);
+      color: #05080f;
+      box-shadow: 0 0 28px var(--accent);
+    }
+
+    .btn-aim { grid-column: 1; grid-row: 1 / span 2; }
+    .btn-fire {
+      grid-column: 2; grid-row: 1;
+      width: 82px; height: 82px;
+      font-size: 13px;
+      border-width: 2.5px;
+    }
+    .btn-jump { grid-column: 2; grid-row: 2; }
+    .btn-reload { grid-column: 3; grid-row: 1 / span 2; }
+
+    @media (max-width: 680px) {
+      .neon-stick { width: 102px; height: 102px; }
+      .stick-knob { width: 42px; height: 42px; }
+      .neon-btn { width: 62px; height: 62px; font-size: 10px; }
+      .btn-fire { width: 72px; height: 72px; }
+      .buttons-diamond { grid-template-columns: 64px 74px 64px; grid-template-rows: 64px 64px; gap: 8px; }
+    }
+  </style>
+</head>
+<body class="theme-p1">
+  <!-- Room Pairing Screen -->
+  <main id="pair-screen" class="pair-screen">
+    <div class="pair-card">
+      <div class="eyebrow">WIRELESS TACTICAL CONTROLLER</div>
+      <h1>DUST DUEL 3D</h1>
+      <p class="sub">Enter the 4-digit Room Code shown on the main display and claim Player 1 (Blue) or Player 2 (Orange).</p>
+
+      <input id="room-input" class="code-input" type="text" maxlength="4" placeholder="0000" autocomplete="off" />
+
+      <div class="team-grid">
+        <button id="join-p1" class="team-btn ct" type="button">
+          <strong>P1 · CT BLUE</strong>
+          <span id="p1-state">TAP TO JOIN</span>
+        </button>
+        <button id="join-p2" class="team-btn t" type="button">
+          <strong>P2 · T ORANGE</strong>
+          <span id="p2-state">TAP TO JOIN</span>
+        </button>
+      </div>
+
+      <div id="pair-status" class="status-msg">Connecting to server...</div>
+    </div>
+  </main>
+
+  <!-- Active Neon Touch Gamepad -->
+  <section id="pad-screen" class="pad-screen hidden">
+    <header class="pad-topbar">
+      <div class="wifi-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01" stroke-linecap="round" />
+        </svg>
+        <span id="pad-room-label">ROOM ----</span>
+      </div>
+
+      <div id="pad-player-badge" class="player-pill">P1</div>
+
+      <div class="pad-actions">
+        <button id="btn-tv-action" class="pad-tv-btn" type="button">START MATCH</button>
+        <button id="btn-leave" class="pad-leave" type="button">SWITCH</button>
+      </div>
+    </header>
+
+    <div class="pad-body">
+      <!-- Left: Move Stick + Look Stick -->
+      <div class="sticks-cluster">
+        <div id="move-stick" class="neon-stick">
+          <span class="stick-arrow arr-n">^</span>
+          <span class="stick-arrow arr-s">v</span>
+          <span class="stick-arrow arr-w">&lt;</span>
+          <span class="stick-arrow arr-e">&gt;</span>
+          <div id="move-knob" class="stick-knob"></div>
+          <span class="stick-tag">MOVE</span>
+        </div>
+
+        <div id="look-stick" class="neon-stick">
+          <span class="stick-arrow arr-w">&lt;</span>
+          <span class="stick-arrow arr-e">&gt;</span>
+          <div id="look-knob" class="stick-knob"></div>
+          <span class="stick-tag">TURN</span>
+        </div>
+      </div>
+
+      <!-- Right: Swipe Aim + FIRE / AIM / RELOAD / JUMP -->
+      <div class="right-zone">
+        <div id="aim-pad" class="aim-swipe-bg"></div>
+        <div class="buttons-diamond">
+          <button id="btn-aim" class="neon-btn btn-aim" type="button">AIM</button>
+          <button id="btn-fire" class="neon-btn btn-fire" type="button">FIRE</button>
+          <button id="btn-jump" class="neon-btn btn-jump" type="button">JUMP</button>
+          <button id="btn-reload" class="neon-btn btn-reload" type="button">RELOAD</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      const pairScreen = document.getElementById('pair-screen');
+      const padScreen = document.getElementById('pad-screen');
+      const roomInput = document.getElementById('room-input');
+      const pairStatus = document.getElementById('pair-status');
+      const joinP1 = document.getElementById('join-p1');
+      const joinP2 = document.getElementById('join-p2');
+      const p1State = document.getElementById('p1-state');
+      const p2State = document.getElementById('p2-state');
+      const padBadge = document.getElementById('pad-player-badge');
+      const padRoomLabel = document.getElementById('pad-room-label');
+      const btnLeave = document.getElementById('btn-leave');
+      const btnTvAction = document.getElementById('btn-tv-action');
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('room')) {
+        roomInput.value = params.get('room').toUpperCase().slice(0, 4);
+      }
+
+      let ws = null;
+      let activePlayer = null;
+      let activeRoom = '';
+      let desiredSession = null;
+      let heartbeatId = null;
+      let tvPhase = 'lobby';
+      const clientId = (() => {
+        try {
+          const existing = sessionStorage.getItem('dd_client_id');
+          if (existing) return existing;
+          const created = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+          sessionStorage.setItem('dd_client_id', created);
+          return created;
+        } catch (_) {
+          return Math.random().toString(36).slice(2, 12);
+        }
+      })();
+
+      const inputState = {
+        moveX: 0,
+        moveY: 0,
+        lookX: 0,
+        lookY: 0,
+        aimX: 0,
+        aimY: 0,
+        shoot: false,
+        jump: false,
+        reload: false,
+        aim: false
+      };
+
+      function syncTvActionBtn() {
+        if (!btnTvAction) return;
+        if (tvPhase === 'lobby') {
+          btnTvAction.textContent = 'START MATCH';
+          btnTvAction.classList.remove('is-secondary');
+        } else if (tvPhase === 'matchOver') {
+          btnTvAction.textContent = 'PLAY AGAIN';
+          btnTvAction.classList.remove('is-secondary');
+        } else if (tvPhase === 'paused') {
+          btnTvAction.textContent = 'RESUME';
+          btnTvAction.classList.remove('is-secondary');
+        } else {
+          btnTvAction.textContent = 'PAUSE';
+          btnTvAction.classList.add('is-secondary');
+        }
+      }
+
+      function setStatus(msg, isErr) {
+        pairStatus.textContent = msg;
+        pairStatus.classList.toggle('err', !!isErr);
+      }
+
+      function connect() {
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        ws = new WebSocket(`${proto}//${location.host}/ws`);
+
+        ws.addEventListener('open', () => {
+          setStatus('Connected. Enter Room Code to join.', false);
+          if (heartbeatId) clearInterval(heartbeatId);
+          heartbeatId = setInterval(() => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({ type: 'ping' }));
+            }
+          }, 20000);
+          if (desiredSession) {
+            ws.send(
+              JSON.stringify({
+                type: 'join_controller',
+                roomCode: desiredSession.roomCode,
+                player: desiredSession.player,
+                clientId
+              })
+            );
+          }
+        });
+
+        ws.addEventListener('message', (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.type === 'room_hint' && !roomInput.value) {
+              roomInput.value = msg.roomCode || '';
+            } else if (msg.type === 'joined') {
+              activePlayer = msg.player;
+              activeRoom = msg.roomCode;
+              desiredSession = { player: activePlayer, roomCode: activeRoom };
+              document.body.classList.toggle('theme-p1', activePlayer === 1);
+              document.body.classList.toggle('theme-p2', activePlayer === 2);
+              padBadge.textContent = activePlayer === 1 ? 'P1' : 'P2';
+              padRoomLabel.textContent = `ROOM ${activeRoom}`;
+              syncTvActionBtn();
+              pairScreen.classList.add('hidden');
+              padScreen.classList.remove('hidden');
+            } else if (msg.type === 'join_error') {
+              desiredSession = null;
+              setStatus(msg.message || 'Unable to join room.', true);
+            } else if (msg.type === 'slot_status') {
+              joinP1.disabled = !!msg.p1 && activePlayer !== 1;
+              joinP2.disabled = !!msg.p2 && activePlayer !== 2;
+              p1State.textContent = msg.p1 ? 'OCCUPIED' : 'TAP TO JOIN';
+              p2State.textContent = msg.p2 ? 'OCCUPIED' : 'TAP TO JOIN';
+            } else if (msg.type === 'game_state' && msg.phase) {
+              tvPhase = msg.phase;
+              syncTvActionBtn();
+            }
+          } catch (_) {}
+        });
+
+        ws.addEventListener('close', () => {
+          if (heartbeatId) {
+            clearInterval(heartbeatId);
+            heartbeatId = null;
+          }
+          setStatus('Reconnecting...', true);
+          activePlayer = null;
+          padScreen.classList.add('hidden');
+          pairScreen.classList.remove('hidden');
+          setTimeout(connect, 1800);
+        });
+      }
+
+      function requestJoin(player) {
+        const code = roomInput.value.trim().toUpperCase();
+        if (code.length !== 4) {
+          setStatus('Enter the 4-digit Room Code first.', true);
+          return;
+        }
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+          setStatus('Not connected to server yet.', true);
+          return;
+        }
+        desiredSession = { player, roomCode: code };
+        ws.send(JSON.stringify({ type: 'join_controller', roomCode: code, player, clientId }));
+      }
+
+      joinP1.addEventListener('click', () => requestJoin(1));
+      joinP2.addEventListener('click', () => requestJoin(2));
+
+      if (btnTvAction) {
+        btnTvAction.addEventListener('click', () => {
+          if (!activePlayer || !ws || ws.readyState !== WebSocket.OPEN) return;
+          const action =
+            tvPhase === 'lobby'
+              ? 'start_match'
+              : tvPhase === 'matchOver'
+              ? 'restart_match'
+              : 'toggle_pause';
+          ws.send(JSON.stringify({ type: 'game_control', roomCode: activeRoom, action }));
+        });
+      }
+
+      btnLeave.addEventListener('click', () => {
+        desiredSession = null;
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'leave_controller' }));
+        }
+        activePlayer = null;
+        padScreen.classList.add('hidden');
+        pairScreen.classList.remove('hidden');
+      });
+
+      function setupStick(baseId, knobId, onUpdate) {
+        const base = document.getElementById(baseId);
+        const knob = document.getElementById(knobId);
+        let pid = null;
+        let center = { x: 0, y: 0 };
+        const maxR = 38;
+
+        base.addEventListener('pointerdown', (e) => {
+          pid = e.pointerId;
+          base.setPointerCapture(e.pointerId);
+          const r = base.getBoundingClientRect();
+          center = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        });
+        base.addEventListener('pointermove', (e) => {
+          if (e.pointerId !== pid) return;
+          const dx = e.clientX - center.x;
+          const dy = e.clientY - center.y;
+          const dist = Math.hypot(dx, dy);
+          const clamped = Math.min(dist, maxR);
+          const angle = Math.atan2(dy, dx);
+          const nx = dist > 0.001 ? (Math.cos(angle) * clamped) / maxR : 0;
+          const ny = dist > 0.001 ? (Math.sin(angle) * clamped) / maxR : 0;
+          knob.style.transform = `translate(${nx * maxR}px, ${ny * maxR}px)`;
+          onUpdate(nx, -ny);
+        });
+        const reset = (e) => {
+          if (e.pointerId !== pid) return;
+          pid = null;
+          knob.style.transform = 'translate(0px, 0px)';
+          onUpdate(0, 0);
+        };
+        base.addEventListener('pointerup', reset);
+        base.addEventListener('pointercancel', reset);
+      }
+
+      setupStick('move-stick', 'move-knob', (x, y) => {
+        inputState.moveX = x;
+        inputState.moveY = y;
+      });
+      setupStick('look-stick', 'look-knob', (x, y) => {
+        inputState.lookX = x;
+        inputState.lookY = y;
+      });
+
+      // Swipe Aim Zone on right
+      const aimPad = document.getElementById('aim-pad');
+      let aimPid = null;
+      let prevX = 0;
+      let prevY = 0;
+      aimPad.addEventListener('pointerdown', (e) => {
+        aimPid = e.pointerId;
+        aimPad.setPointerCapture(e.pointerId);
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+      aimPad.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== aimPid) return;
+        inputState.aimX += (e.clientX - prevX) * 0.0065;
+        inputState.aimY += (e.clientY - prevY) * 0.005;
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+      const endAim = (e) => {
+        if (e.pointerId === aimPid) aimPid = null;
+      };
+      aimPad.addEventListener('pointerup', endAim);
+      aimPad.addEventListener('pointercancel', endAim);
+
+      function bindHoldBtn(id, key) {
+        const el = document.getElementById(id);
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          el.setPointerCapture(e.pointerId);
+          el.classList.add('pressed');
+          inputState[key] = true;
+          sendInputPacket();
+        });
+        const up = () => {
+          el.classList.remove('pressed');
+          inputState[key] = false;
+          sendInputPacket();
+        };
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+      }
+      bindHoldBtn('btn-fire', 'shoot');
+      bindHoldBtn('btn-jump', 'jump');
+      bindHoldBtn('btn-reload', 'reload');
+
+      // AIM toggles ADS precision zoom cleanly on mobile
+      const btnAim = document.getElementById('btn-aim');
+      btnAim.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        inputState.aim = !inputState.aim;
+        btnAim.classList.toggle('is-toggled', inputState.aim);
+        sendInputPacket();
+      });
+
+      function sendInputPacket() {
+        if (!activePlayer || !ws || ws.readyState !== WebSocket.OPEN) return;
+        const deltaAimX = inputState.aimX + inputState.lookX * 0.042;
+        const deltaAimY = inputState.aimY - inputState.lookY * 0.024;
+        ws.send(
+          JSON.stringify({
+            type: 'input',
+            roomCode: activeRoom,
+            player: activePlayer,
+            moveX: Number(inputState.moveX.toFixed(3)),
+            moveY: Number(inputState.moveY.toFixed(3)),
+            aimX: Number(deltaAimX.toFixed(4)),
+            aimY: Number(deltaAimY.toFixed(4)),
+            shoot: inputState.shoot,
+            jump: inputState.jump,
+            reload: inputState.reload,
+            aim: inputState.aim
+          })
+        );
+        inputState.aimX = 0;
+        inputState.aimY = 0;
+      }
+
+      setInterval(sendInputPacket, 16);
+      connect();
+    })();
+  </script>
+</body>
+</html>
